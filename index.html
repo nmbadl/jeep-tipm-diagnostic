@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Interactive Jeep TIPM fuel-pump relay diagnostic guide.">
+  <title>Jeep Fuel Delivery Diagnostic</title>
+  <style>
+    :root {
+      --ink: #eaf7ff;
+      --muted: #9cb4c7;
+      --surface: #07111c;
+      --surface-2: #0b1b2b;
+      --line: rgba(104, 239, 255, .28);
+      --cyan: #59f2ff;
+      --lime: #b8ff62;
+      --amber: #ffc857;
+      --danger: #ff6b82;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      color: var(--ink);
+      font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+      background: radial-gradient(circle at 12% 4%, #083c4b 0, transparent 29rem), radial-gradient(circle at 90% 36%, #28300d 0, transparent 33rem), #03080f;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      opacity: .22;
+      pointer-events: none;
+      background-image: linear-gradient(rgba(89, 242, 255, .08) 1px, transparent 1px), linear-gradient(90deg, rgba(89, 242, 255, .08) 1px, transparent 1px);
+      background-size: 36px 36px;
+      mask-image: linear-gradient(to bottom, #000, transparent 78%);
+    }
+    .wrap { width: min(1120px, calc(100% - 2rem)); margin: 0 auto; }
+    .eyebrow { color: var(--lime); font-size: .75rem; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; }
+    header { padding: 1rem 0; border-bottom: 1px solid var(--line); background: rgba(3, 8, 15, .78); position: sticky; top: 0; z-index: 4; backdrop-filter: blur(14px); }
+    nav { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    .brand { color: var(--cyan); font-weight: 900; letter-spacing: .08em; text-decoration: none; text-shadow: 0 0 16px rgba(89, 242, 255, .7); }
+    .nav-links { display: flex; gap: 1rem; flex-wrap: wrap; }
+    .nav-links a { color: var(--muted); font-size: .83rem; text-decoration: none; }
+    .nav-links a:hover { color: var(--cyan); }
+    .hero { padding: clamp(4rem, 10vw, 7rem) 0 3rem; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { max-width: 800px; margin: .5rem 0 1rem; font-family: Georgia, "Times New Roman", serif; font-size: clamp(2.8rem, 7vw, 5.6rem); line-height: .95; letter-spacing: 0; }
+    h1 span { color: var(--cyan); text-shadow: 0 0 30px rgba(89, 242, 255, .55); }
+    .intro { max-width: 680px; color: var(--muted); font-size: 1.1rem; line-height: 1.65; }
+    .danger { display: flex; gap: .9rem; max-width: 850px; margin-top: 2rem; padding: 1rem 1.15rem; border: 1px solid rgba(255, 107, 130, .55); border-left: 4px solid var(--danger); background: rgba(92, 12, 29, .28); color: #ffd9e0; line-height: 1.45; }
+    .danger strong { color: var(--danger); }
+    .pulse { width: .7rem; height: .7rem; flex: none; margin-top: .36rem; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 0 rgba(255, 107, 130, .65); animation: pulse 1.7s infinite; }
+    @keyframes pulse { 70% { box-shadow: 0 0 0 11px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+    .signal-grid, .repair-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+    .signal { min-height: 150px; padding: 1.4rem; background: rgba(7, 17, 28, .88); }
+    .signal:hover { background: rgba(11, 27, 43, .97); }
+    .signal h3 { margin-bottom: .5rem; color: var(--cyan); font-size: 1rem; }
+    .signal p { margin: 0; color: var(--muted); line-height: 1.5; }
+    section { padding: 3.5rem 0; }
+    .section-heading { display: flex; justify-content: space-between; align-items: end; gap: 1rem; margin-bottom: 1.25rem; }
+    h2 { margin: .3rem 0 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp(1.9rem, 4vw, 3.2rem); }
+    .status { color: var(--muted); font-size: .85rem; white-space: nowrap; }
+    .progress { height: 5px; margin-bottom: 1.5rem; background: rgba(156, 180, 199, .18); }
+    .progress > div { width: 0; height: 100%; background: var(--lime); box-shadow: 0 0 14px var(--lime); transition: width .35s ease; }
+    .steps { display: grid; gap: .7rem; }
+    .step { border: 1px solid var(--line); background: rgba(7, 17, 28, .78); transition: border-color .2s, transform .2s; }
+    .step:hover { transform: translateX(4px); border-color: var(--cyan); }
+    .step summary { display: grid; grid-template-columns: 2rem 1fr auto; gap: .8rem; align-items: center; padding: 1.05rem; cursor: pointer; list-style: none; }
+    .step summary::-webkit-details-marker { display: none; }
+    .number { display: grid; place-items: center; width: 2rem; height: 2rem; border: 1px solid var(--cyan); color: var(--cyan); font-weight: 800; }
+    .step-title { font-weight: 800; }
+    .step-meta { color: var(--muted); font-size: .8rem; }
+    .check { appearance: none; width: 1.35rem; height: 1.35rem; margin: 0; border: 1px solid var(--cyan); background: transparent; cursor: pointer; }
+    .check:checked { background: var(--lime); box-shadow: inset 0 0 0 3px var(--surface), 0 0 12px rgba(184, 255, 98, .8); }
+    .step-body { padding: 0 1.05rem 1.2rem 4.85rem; color: var(--muted); line-height: 1.6; }
+    .step-body strong { color: var(--ink); }
+    .outcome { margin-top: .7rem; color: #d9f5ff; font-size: .92rem; }
+    .note { color: var(--amber); }
+    .repair { padding: 1.3rem; background: rgba(7, 17, 28, .88); }
+    .repair h3 { color: var(--lime); margin-bottom: .55rem; }
+    .repair p { color: var(--muted); margin-bottom: 0; line-height: 1.5; }
+    .log { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; padding: 1.4rem; border: 1px solid var(--line); background: rgba(7, 17, 28, .88); }
+    label { display: grid; gap: .45rem; color: var(--muted); font-size: .82rem; }
+    input, textarea { width: 100%; border: 1px solid rgba(156, 180, 199, .36); border-radius: 0; padding: .78rem; color: var(--ink); font: inherit; background: #030a12; outline: none; }
+    input:focus, textarea:focus { border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(89, 242, 255, .14); }
+    textarea { min-height: 105px; resize: vertical; }
+    .wide { grid-column: 1 / -1; }
+    button { border: 1px solid var(--cyan); padding: .8rem 1rem; color: #001015; background: var(--cyan); font: inherit; font-weight: 900; cursor: pointer; box-shadow: 0 0 20px rgba(89, 242, 255, .3); }
+    button:hover { background: var(--lime); border-color: var(--lime); box-shadow: 0 0 22px rgba(184, 255, 98, .35); }
+    .copy-status { align-self: center; color: var(--lime); font-size: .85rem; }
+    footer { padding: 2rem 0 3rem; color: var(--muted); font-size: .82rem; }
+    @media (max-width: 700px) { .signal-grid, .repair-grid, .log { grid-template-columns: 1fr; } .nav-links { display: none; } .step summary { grid-template-columns: 2rem 1fr auto; } .step-meta { display: none; } .step-body { padding-left: 1.05rem; } }
+  </style>
+</head>
+<body>
+  <header><nav class="wrap"><a class="brand" href="#top">JEEP // DIAG</a><div class="nav-links"><a href="#signals">Signals</a><a href="#path">Confirmation path</a><a href="#repair">Repair decision</a><a href="#log">Diagnostic log</a></div></nav></header>
+  <main id="top">
+    <section class="hero wrap">
+      <div class="eyebrow">Fuel delivery diagnostic // TIPM relay circuit</div>
+      <h1>Find the <span>interruption.</span><br>Not just the symptom.</h1>
+      <p class="intro">A guided confirmation path for sputtering, stalling, or loss of power that may trace back to an intermittent fuel-pump relay circuit inside the TIPM.</p>
+      <div class="danger"><span class="pulse"></span><div><strong>Road safety first.</strong> A vehicle that stalls or loses power can be dangerous in traffic. Avoid highway driving until diagnosed. Do not bypass safety circuits or perform live electrical tests without the proper tools and wiring information.</div></div>
+    </section>
+    <section id="signals"><div class="wrap"><div class="section-heading"><div><div class="eyebrow">Pattern recognition</div><h2>Signals worth tracking</h2></div></div>
+      <div class="signal-grid">
+        <article class="signal"><h3>Low-speed sputter or stall</h3><p>May indicate intermittent fuel-pump power or a fuel-delivery issue.</p></article>
+        <article class="signal"><h3>Acceleration bog</h3><p>Fuel pressure or pump voltage can fall under load.</p></article>
+        <article class="signal"><h3>Sudden recovery / restart</h3><p>Often fits an intermittent electrical fault more closely than a heat-soaked pump.</p></article>
+        <article class="signal"><h3>No consistent codes</h3><p>Does not rule out a relay, wiring, or TIPM failure.</p></article>
+      </div>
+    </div></section>
+    <section id="path"><div class="wrap"><div class="section-heading"><div><div class="eyebrow">Do this in order</div><h2>Safe confirmation path</h2></div><div class="status" id="progressLabel">0 / 5 checks complete</div></div><div class="progress" aria-hidden="true"><div id="progressBar"></div></div>
+      <div class="steps">
+        <details class="step" open><summary><span class="number">1</span><span class="step-title">Scan codes and live data</span><span class="step-meta">Baseline</span><input class="check" type="checkbox" aria-label="Mark scan complete"></summary><div class="step-body"><strong>Capture stored and pending codes before replacing parts.</strong> Note relevant live data while the problem is present or during a controlled road test.<div class="outcome">Record: codes, freeze-frame details, and any fuel-system readings available.</div></div></details>
+        <details class="step"><summary><span class="number">2</span><span class="step-title">Check fuel pressure under load</span><span class="step-meta">Fuel delivery</span><input class="check" type="checkbox" aria-label="Mark pressure test complete"></summary><div class="step-body"><strong>Compare pressure during the fault with the factory specification for the exact vehicle.</strong> A pressure drop points toward the pump, restricted supply, or its electrical feed.<div class="outcome note">Use approved test equipment and service information for the model year and engine.</div></div></details>
+        <details class="step"><summary><span class="number">3</span><span class="step-title">Measure pump voltage and ground</span><span class="step-meta">Electrical test</span><input class="check" type="checkbox" aria-label="Mark voltage test complete"></summary><div class="step-body"><strong>Measure pump supply voltage during the sputter or stall, including voltage drop on the pump ground circuit.</strong> A missing or unstable supply during the event moves the investigation upstream.<div class="outcome">Record: supply voltage, ground voltage drop, and the exact moment of the fault.</div></div></details>
+        <details class="step"><summary><span class="number">4</span><span class="step-title">Inspect connectors, fuses, and harnesses</span><span class="step-meta">Physical inspection</span><input class="check" type="checkbox" aria-label="Mark inspection complete"></summary><div class="step-body"><strong>Inspect TIPM connectors, fuses, harnesses, and the pump connector.</strong> Look for heat damage, corrosion, loose terminals, damaged insulation, or signs of previous repairs.<div class="outcome">Repair a confirmed connector, harness, or ground defect before condemning the TIPM.</div></div></details>
+        <details class="step"><summary><span class="number">5</span><span class="step-title">Verify TIPM relay output</span><span class="step-meta">Decision point</span><input class="check" type="checkbox" aria-label="Mark TIPM verification complete"></summary><div class="step-body"><strong>Have a qualified technician verify the relay/TIPM output before fitting an external relay kit or replacing the TIPM.</strong> The fuel-pump relay circuit inside the TIPM is credible on affected models, but these symptoms alone do not prove failure.<div class="outcome note">Confirm the fault. Do not bypass safety circuits.</div></div></details>
+      </div>
+    </div></section>
+    <section id="repair"><div class="wrap"><div class="section-heading"><div><div class="eyebrow">Choose only after testing</div><h2>Repair decision</h2></div></div><div class="repair-grid">
+      <article class="repair"><h3>External relay kit</h3><p>Appropriate when TIPM relay output is confirmed faulty. It must be installed and fused correctly.</p></article>
+      <article class="repair"><h3>TIPM repair or replacement</h3><p>Appropriate for confirmed internal TIPM failure. Verify cost and programming requirements first.</p></article>
+      <article class="repair"><h3>Pump, connector, or harness repair</h3><p>Appropriate when pressure or voltage tests identify that component. Avoid unnecessary TIPM replacement.</p></article>
+      <article class="repair"><h3>Continue diagnosis</h3><p>Engine-management faults and restricted fuel supply can resemble a TIPM relay issue. Follow the evidence.</p></article>
+    </div></div></section>
+    <section id="log"><div class="wrap"><div class="section-heading"><div><div class="eyebrow">Capture the evidence</div><h2>Diagnostic log</h2></div></div>
+      <form class="log" id="diagnosticLog">
+        <label>Model year and engine<input id="vehicle" placeholder="Example: 2012 Jeep Grand Cherokee 3.6L"></label>
+        <label>Stored codes<input id="codes" placeholder="Example: None / P0230"></label>
+        <label>Fuel-pressure reading<input id="pressure" placeholder="Reading and test condition"></label>
+        <label>Pump voltage during fault<input id="voltage" placeholder="Reading and test condition"></label>
+        <label class="wide">Observed behavior<textarea id="notes" placeholder="When it happens, restart behavior, inspection findings, and test results"></textarea></label>
+        <button type="button" id="copyLog">Copy diagnostic summary</button><span class="copy-status" id="copyStatus" aria-live="polite"></span>
+      </form>
+    </div></section>
+  </main>
+  <footer class="wrap">This guide supports diagnosis; it does not replace the factory service manual or qualified inspection.</footer>
+  <script>
+    const checks = [...document.querySelectorAll('.check')];
+    const progressBar = document.querySelector('#progressBar');
+    const progressLabel = document.querySelector('#progressLabel');
+    function updateProgress() {
+      const complete = checks.filter((check) => check.checked).length;
+      progressBar.style.width = `${complete / checks.length * 100}%`;
+      progressLabel.textContent = `${complete} / ${checks.length} checks complete`;
+    }
+    checks.forEach((check) => check.addEventListener('change', updateProgress));
+    document.querySelector('#copyLog').addEventListener('click', async () => {
+      const value = (id) => document.querySelector(`#${id}`).value.trim() || 'Not recorded';
+      const summary = `JEEP FUEL DELIVERY DIAGNOSTIC\n\nVehicle: ${value('vehicle')}\nCodes: ${value('codes')}\nFuel pressure: ${value('pressure')}\nPump voltage during fault: ${value('voltage')}\nObserved behavior: ${value('notes')}\n\nConfirmation checks complete: ${checks.filter((check) => check.checked).length} of ${checks.length}`;
+      const status = document.querySelector('#copyStatus');
+      try {
+        await navigator.clipboard.writeText(summary);
+        status.textContent = 'Summary copied.';
+      } catch {
+        status.textContent = 'Copy was blocked. Select the fields to share the results.';
+      }
+    });
+  </script>
+</body>
+</html>
